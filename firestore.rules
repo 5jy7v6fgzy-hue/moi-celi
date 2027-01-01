@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Записи открывает только тот, кто знает длинный случайный ключ. Списки и удаление закрыты.
+    match /u/{key} {
+      allow get: if key.size() == 24;
+      allow create, update: if key.size() == 24 && request.resource.data.size() < 15000;
+    }
+    match /p/{code} {
+      allow get: if code.size() == 14;
+      allow create, update: if code.size() == 14 && request.resource.data.size() < 15000;
+    }
+  }
+}
