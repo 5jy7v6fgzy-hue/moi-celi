@@ -91,7 +91,7 @@ class App{
   return any||P.dirty.size>b}
  // Перенос записей текстом. Имя, ключ и код друга в него не входят.
  dump(){const u={};for(const k in this.U.data)if(k!=='me'&&!this.U.data[k].x){const{t,...o}=this.U.data[k];u[k]=o}return JSON.stringify({mh:1,u})}
- load(text){let j;try{text=String(text).replace(/[“”„«»]/g,'"');j=JSON.parse(text.slice(Math.max(0,text.indexOf('{')),text.lastIndexOf('}')+1))}catch(e){throw Error('Текст скопирован не полностью. Скопируйте его ещё раз.')}
+ load(text){let j;text=String(text);text=text.slice(Math.max(0,text.indexOf('{')),text.lastIndexOf('}')+1);try{try{j=JSON.parse(text)}catch(e){j=JSON.parse(text.replace(/[“”„]/g,'"'))}}catch(e){throw Error('Текст скопирован не полностью. Скопируйте его ещё раз.')}
   if(!j||j.mh!==1||!j.u||typeof j.u!=='object')throw Error('Это не похоже на записи из приложения.');
   const dt=s=>s===''||/^\d{4}-\d\d-\d\d$/.test(s),st=s=>typeof s==='string'&&s.length<400,nm=n=>n===undefined||typeof n==='number'&&isFinite(n);
   const ok=(k,o)=>o&&typeof o==='object'&&(k==='sph'?Array.isArray(o.list)&&o.list.length&&o.list.every(st):/^g_[a-z0-9]+$/.test(k)?st(o.title)&&st(o.sph)&&st(o.unit)&&nm(o.target)&&dt(o.start)&&o.start&&dt(o.due):/^i_[a-z0-9]+$/.test(k)?st(o.title)&&dt(o.date)&&nm(o.amt)&&nm(o.pts)&&(o.time===undefined||/^(\d\d:\d\d)?$/.test(o.time))&&(!o.days||Array.isArray(o.days)&&o.days.every(n=>n>0&&n<8)):/^l_[a-z0-9]+_\d{8}$/.test(k)?dt(o.date)&&nm(o.a)&&nm(o.p):/^e_[a-z0-9]+$/.test(k)&&typeof o.v==='number'&&nm(o.v)&&dt(o.date));
