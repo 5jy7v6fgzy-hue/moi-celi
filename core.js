@@ -60,7 +60,7 @@ class App{
   // Замеры: путь от первого значения к нужному, например вес
   if(r.lvl){const e=this.entries(g);r.has=e.length>0;if(!r.has){p=0;r.v=0;r.from=0;r.sub=`Цель: ${fmtN(g.target)} ${g.unit}. Запишите первый замер`}else{r.from=e[0].v;r.v=e[e.length-1].v;p=r.from===g.target?1:(r.from-r.v)/(r.from-g.target);r.sub=`${fmtN(r.v)}, цель ${fmtN(g.target)} ${g.unit}`}}
   else if(r.num){r.v=Math.round(this.entries(g).reduce((s,e)=>s+e.v,0)*100)/100;p=r.v/g.target;r.sub=`${fmtN(r.v)} из ${fmtN(g.target)} ${g.unit}`.trim()}
-  else{const s=this.steps(g),k=s.filter(i=>this.done(i.id,i.date)).length;p=g.done?1:s.length?k/s.length:0;r.v=k;r.sub=s.length?`${plural(k,'шаг','шага','шагов')} из ${s.length}`:'Добавьте первый шаг'}
+  else{const s=this.steps(g),k=s.filter(i=>this.done(i.id,i.date)).length;p=g.done?1:s.length?k/s.length:0;r.v=k;r.sub=s.length?`${plural(k,'шаг','шага','шагов')} из ${s.length}`:g.done?'Сделано':'Добавьте первый шаг'}
   r.p=Math.max(0,Math.min(100,Math.floor(p*100+1e-9)));r.ok=true;
   if(r.lvl&&!r.has)r.msg='';
   else if(r.p>=100)r.msg='Достигнуто';
@@ -91,7 +91,7 @@ class App{
   return any||P.dirty.size>b}
  // Перенос записей текстом. Имя, ключ и код друга в него не входят.
  dump(){const u={};for(const k in this.U.data)if(k!=='me'&&!this.U.data[k].x){const{t,...o}=this.U.data[k];u[k]=o}return JSON.stringify({mh:1,u})}
- load(text){let j;try{j=JSON.parse(String(text).replace(/[“”]/g,'"').trim())}catch(e){throw Error('Текст скопирован не полностью. Скопируйте его ещё раз.')}
+ load(text){let j;try{text=String(text).replace(/[“”„«»]/g,'"');j=JSON.parse(text.slice(Math.max(0,text.indexOf('{')),text.lastIndexOf('}')+1))}catch(e){throw Error('Текст скопирован не полностью. Скопируйте его ещё раз.')}
   if(!j||j.mh!==1||!j.u||typeof j.u!=='object')throw Error('Это не похоже на записи из приложения.');
   const dt=s=>s===''||/^\d{4}-\d\d-\d\d$/.test(s),st=s=>typeof s==='string'&&s.length<400,nm=n=>n===undefined||typeof n==='number'&&isFinite(n);
   const ok=(k,o)=>o&&typeof o==='object'&&(k==='sph'?Array.isArray(o.list)&&o.list.length&&o.list.every(st):/^g_[a-z0-9]+$/.test(k)?st(o.title)&&st(o.sph)&&st(o.unit)&&nm(o.target)&&dt(o.start)&&o.start&&dt(o.due):/^i_[a-z0-9]+$/.test(k)?st(o.title)&&dt(o.date)&&nm(o.amt)&&nm(o.pts)&&(o.time===undefined||/^(\d\d:\d\d)?$/.test(o.time))&&(!o.days||Array.isArray(o.days)&&o.days.every(n=>n>0&&n<8)):/^l_[a-z0-9]+_\d{8}$/.test(k)?dt(o.date)&&nm(o.a)&&nm(o.p):/^e_[a-z0-9]+$/.test(k)&&typeof o.v==='number'&&nm(o.v)&&dt(o.date));
