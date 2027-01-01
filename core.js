@@ -20,13 +20,18 @@ class Doc{
   if(!this.env.project)return false;
   const url=`https://firestore.googleapis.com/v1/projects/${this.env.project}/databases/(default)/documents/${this.path}`;
   const r=await this.env.req('GET',url);if(r.status!==200&&r.status!==404)throw Error('Сервер ответил '+r.status);
-  let ch=false;this.found=r.status===200;const F=(r.json&&r.json.fields)||{};
-  for(const k in F){let v;try{v=JSON.parse(F[k].stringValue)}catch(e){continue}if(!v||typeof v!=='object')continue;const o=this.data[k];if(!o||v.t>o.t){this.data[k]=v;this.dirty.delete(k);ch=true}}
+  this.found=r.status===200;const F=(r.json&&r.json.fields)||{},M={};for(const k in F)M[k]=F[k].stringValue;
+  const ch=this.merge(M);await this.push();return ch}
+ // Принять записи с сервера: {ключ: строка JSON}
+ merge(M){let ch=false;for(const k in M){let v;try{v=JSON.parse(M[k])}catch(e){continue}if(!v||typeof v!=='object')continue;const o=this.data[k];if(!o||v.t>o.t){this.data[k]=v;this.dirty.delete(k);ch=true}}if(ch)this.keep();return ch}
+ // Отправить свои изменения
+ async push(){if(!this.env.project||!this.dirty.size)return;
+  const url=`https://firestore.googleapis.com/v1/projects/${this.env.project}/databases/(default)/documents/${this.path}`;
   const all=[...this.dirty];
   for(let i=0;i<all.length;i+=40){const ks=all.slice(i,i+40),sent={},f={};ks.forEach(k=>{sent[k]=this.data[k].t;f[k]={stringValue:JSON.stringify(this.data[k])}});
    const w=await this.env.req('PATCH',url+'?'+ks.map(k=>'updateMask.fieldPaths='+k).join('&'),{fields:f});if(w.status!==200)throw Error('Сервер ответил '+w.status);
    ks.forEach(k=>{if(this.data[k].t===sent[k])this.dirty.delete(k)})}
-  if(ch||all.length)this.keep();return ch}
+  this.keep()}
 }
 const SPH=['Учёба','Здоровье','Работа','Деньги','Личное'];
 class App{
@@ -82,12 +87,18 @@ class App{
   const cur=m===monday(this.today()),hp=(cur||!my?this.plan(m):my.v)+(f?(pl?+pl.v||30:30):0),me=sum(a),fr=sum(b);return{m,hp,me,fr,left:Math.max(0,hp-me-fr),wait:b.filter(x=>!x.ok),mywait:a.filter(x=>!x.ok).length}}
  confirm(id){const f=this.friend(),k=`r_${f.id}_${id}`,r=this.P.get(k);if(r)this.P.put(k,{...r,ok:1})}
  season(){const s=this.P&&this.P.get('season');if(!s)return null;const n=Math.floor(diff(s.start,this.today())/7)+1;return{...s,n}}
+ // Скрыто ли дело от друга: само или вместе со своей целью
+ secret(i){const g=i.goal&&this.U.get('g_'+i.goal);return!!(i.hide||g&&g.hide)}
+ // Живой показ. s: w пишет, s записано, d сделано, пусто ничего. Возвращает, изменилось ли что-то
+ tell(s,n,k){const P=this.P;if(!P||!P.found||!this.friend())return false;if(this.me.quiet&&s==='w'){s='';n=''}n=String(n||'').slice(0,160);if(!n)s='';const o=P.get('d_'+this.me.pub);if(o?o.s===s&&o.n===n:!s)return false;P.put('d_'+this.me.pub,{s,n,k:k||''});return true}
+ hear(){const f=this.friend(),o=f&&this.P.get('d_'+f.id);return o&&o.s&&o.n&&typeof o.n==='string'&&Math.abs(Date.now()-o.t)<12e4?o:null}
  // Показать другу своё: имя, итоги целей, сделанные за две недели дела
  publish(){const P=this.P;if(!P)return false;const me=this.me,b=P.dirty.size;let any=false;const put=(k,v)=>{const o=P.get(k);if(o){const{t,...r}=o;if(JSON.stringify(r)===JSON.stringify(v))return}P.put(k,v);any=true};
   put('m_'+me.pub,{name:me.name});
   put('s_'+me.pub,{goals:this.goals().filter(g=>!g.hide).map(g=>{const s=this.stat(g);return{title:g.title,sph:g.sph,p:s.p,sub:s.sub}})});
   const m=monday(this.today()),from=add(m,-7);put(`pl_${me.pub}_${key(m)}`,{v:this.plan(m)});
-  for(const l of this.U.list('l_')){if(l.date<from)continue;const k=`r_${me.pub}_${l.id}`,r=P.get(k);const h=l.g&&this.U.get('g_'+l.g);if(l.d&&!r){P.put(k,{n:h&&h.hide?'Личное дело':l.n,p:l.p,date:l.date});any=true}else if(!l.d&&r){P.del(k);any=true}}
+  const td=this.today();put('td_'+me.pub,{d:td,L:this.on(td).filter(i=>!this.secret(i)).slice(0,30).map(i=>({n:i.title,k:this.done(i.id,td)?1:0}))});
+  for(const l of this.U.list('l_')){if(l.date<from)continue;const k=`r_${me.pub}_${l.id}`,r=P.get(k),n=this.secret({goal:l.g,...this.U.get('i_'+l.id.split('_')[0])})?'Личное дело':l.n;if(l.d&&(!r||r.n!==n)){P.put(k,r?{...this.strip(r),n}:{n,p:l.p,date:l.date});any=true}else if(!l.d&&r){P.del(k);any=true}}
   return any||P.dirty.size>b}
  // Перенос записей текстом. Имя, ключ и код друга в него не входят.
  dump(){const u={};for(const k in this.U.data)if(k!=='me'&&!this.U.data[k].x){const{t,...o}=this.U.data[k];u[k]=o}return JSON.stringify({mh:1,u})}
