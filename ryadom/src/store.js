@@ -16,7 +16,7 @@ export const ident = () => { const h = parse(location.hash); try { if (localStor
 export async function close() {
   live({ on: '', t: '' }); const late = new Promise(r => setTimeout(() => r('late'), 8000));
   if (await Promise.race([waitForPendingWrites(db), late]) === 'late') return false;
-  localStorage.ryadomOut = '1'; for (const k of [LS, 'ryadomFp']) delete localStorage[k];
+  localStorage.ryadomOut = '1'; for (const k of [LS, 'ryadomFp', 'ryadomPic']) delete localStorage[k];
   try { await terminate(db); await clearIndexedDbPersistence(db) } catch { }
   location.replace(location.pathname); return true;
 }
