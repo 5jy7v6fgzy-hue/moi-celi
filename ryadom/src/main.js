@@ -70,9 +70,18 @@ function Clients() {
   const [f, setF] = useState(''), all = S.c.list || [], now = today(), l = all.filter(x => !f || x.w === f), pl = L.monthPlan(l, now.slice(0, 7)), who = [...new Set(all.map(x => x.w))], col = w => w === nm('a') ? 'a' : w === nm('b') ? 'b' : 'o', min = S.c.at ? Math.round((Date.now() - S.c.at) / 6e4) : 0;
   return H`<${Head} t="Клиенты" to="company" /><main><section class="dark"><h2>План на ${L.MON[+now.slice(5, 7) - 1].toLowerCase()}</h2><p class="num">Сделано ${pl.d} из ${pl.n}</p><span class="bar w"><i style=${`width:${pl.n ? pl.d / pl.n * 100 : 0}%`} /></span><p>${!S.c.at ? 'Таблицы ещё не подключены' : min < 1 ? 'Обновлено только что' : min < 90 ? `Обновлено ${min} мин назад` : min < 2880 ? `Обновлено ${Math.round(min / 60)} ч назад` : 'Давно не обновлялось, проверьте скрипт'}</p></section>
   ${who.length > 1 && H`<${Chips} l="Чьи клиенты" v=${f} on=${setF} a=${[['', 'Все'], ...who.map(w => [w, w])]} />`}
-  ${L.clients(l, now).map(([t, a]) => H`<section class="card" key=${t}><h2><span class=${t === 'Просрочено' ? 'late' : ''}>${t}</span></h2>${a.map(c => H`<div class="row" key=${c.id}><span aria-hidden="true" class=${'av ' + col(c.w)} style="width:28px;height:28px;font-size:13px">${[...c.w][0]}</span><span class="grow"><b>${c.t}</b><small>${cs(c.r || c.s)}, ${c.w}</small></span><b class="when">${c.d ? L.day(c.d, now.slice(0, 4)) : ''}</b></div>`)}</section>`)}<p class="foot">Менять клиентов нужно в таблице, список обновится сам.</p></main><${Nav} a="company" />`;
+  ${L.clients(l, now).map(([t, a]) => H`<section class="card" key=${t}><h2><span class=${t === 'Просрочено' ? 'late' : ''}>${t}</span></h2>${a.map(c => H`<button class="row cl" key=${c.id} onClick=${() => go('client', { id: c.id })}><span aria-hidden="true" class=${'av ' + col(c.w)} style="width:28px;height:28px;font-size:13px">${[...c.w][0]}</span><span class="grow"><b>${c.t}</b><small>${cs(c.r || c.s)}, ${c.w}</small></span><b class="when">${c.d ? L.day(c.d, now.slice(0, 4)) : ''}</b></button>`)}</section>`)}<p class="foot">Менять клиентов нужно в таблице, список обновится сам.</p></main><${Nav} a="company" />`;
 }
 
+// Данные клиента приходят из таблицы. Чего нет в приложении, можно посмотреть в самой таблице
+function Client() {
+  const c = (S.c.list || []).find(x => x.id === route.id), now = today(), g = S.p.gs, n = c && !c.r && c.d && c.d < now ? L.diff(c.d, now) : 0, dt = v => /^\d{4}-\d\d-\d\d$/.test(v) ? L.day(v, now.slice(0, 4)) : cs(v);
+  if (!c) return H`<${Head} t="Клиент" to="clients" /><main><${Empty} t="Этого клиента больше нет в списке." /></main><${Nav} a="company" />`;
+  const f = [['Кто ведёт', c.w], ['Что сделать', cs(c.s)], ['Когда', c.d ? L.day(c.d, now.slice(0, 4)) : 'Дата не указана'], c.r && ['Итог', cs(c.r)]].filter(Boolean);
+  return H`<${Head} t=${c.t} to="clients" /><main><section class="card pad">${n > 0 && H`<p><span class="late">${`Просрочено на ${n} ${L.plural(n, 'день', 'дня', 'дней')}`}</span></p>`}${f.map(([a, b]) => H`<div class="fact"><span>${a}</span><b>${b}</b></div>`)}</section>
+  ${(c.i || []).length > 0 && H`<section class="card pad"><h2>Из таблицы</h2>${c.i.map(x => H`<div class="fact"><span>${cs(x.k)}</span><b>${dt(x.v)}</b></div>`)}</section>`}
+  ${g && H`<a class="main white" target="_blank" rel="noopener" href=${`https://docs.google.com/spreadsheets/d/${c.g ? g.g : g.f}`}>Открыть таблицу</a>`}<p class="foot">${S.c.at ? 'Телефон и заметки смотрите в таблице, в приложение они не переносятся.' : ''}</p></main><${Nav} a="company" />`;
+}
 /* Записи: мысли с комментариями */
 function Com({ i }) { const [t, setT] = useState(''), on = 'com:' + i.id, f = friend(), typing = f && f.on === on && f.t, cs = L.list(S.m.e, 'com').filter(c => c.i === i.id).sort((a, b) => a.at - b.at);
   const send = e => { e.preventDefault(); if (!t.trim()) return; put(id('c'), { k: 'com', i: i.id, t: t.trim(), w: st.me.w, at: Date.now() }); setT(''); live({ on: '', t: '' }) };
@@ -178,13 +187,30 @@ function Invite() {
   <section class="card pad"><h2>Моя ссылка</h2><p class="body">Нужна, чтобы открыть приложение на другом вашем устройстве. Никому её не отправляйте.</p><button class="soft" onClick=${() => share(st.link(me), setMy)}>Сохранить мою ссылку</button>${my && H`<p class="wrap" role="status">${my}</p>`}</section><p class="foot c">Записи откроет любой, у кого есть ссылка.</p></main>`;
 }
 /* Профиль и настройки */
-// Фото обрезается до квадрата и уменьшается. Вместе с этим из него уходят место и время съёмки
-const pic = f => new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => { const i = new Image(); i.onerror = no; i.onload = () => { const s = Math.min(i.width, i.height), c = document.createElement('canvas'); c.width = c.height = 240; c.getContext('2d').drawImage(i, (i.width - s) / 2, (i.height - s) / 2, s, s, 0, 0, 240, 240); ok(c.toDataURL('image/jpeg', .82)) }; i.src = r.result }; r.readAsDataURL(f) });
+// Фото уменьшается на телефоне. Вместе с этим из него уходят место и время съёмки. Исходник для повторной правки остаётся только на этом телефоне
+const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src });
+const draw = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c.toDataURL('image/jpeg', .85) };
+const read = f => new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => ok(r.result); r.readAsDataURL(f) });
+const small = async f => { const i = await img(await read(f)), k = Math.min(1, 1000 / Math.max(i.width, i.height)), w = Math.round(i.width * k), h = Math.round(i.height * k); return draw(w, h, c => c.drawImage(i, 0, 0, w, h)) };
+const V = 264, ZM = 5;
+function Crop({ src, done, close }) {
+  const [im, setI] = useState(null), [v, setV] = useState({ z: 1, x: 0, y: 0 }), now = useRef(v), pt = useRef(new Map()); useEffect(() => { img(src).then(setI, close) }, [src]);
+  const k = im ? V / Math.min(im.width, im.height) : 1;
+  const set = ({ z, x, y }) => { z = Math.min(ZM, Math.max(1, z)); const mx = (im.width * k * z - V) / 2, my = (im.height * k * z - V) / 2; now.current = { z, x: Math.min(mx, Math.max(-mx, x)), y: Math.min(my, Math.max(-my, y)) }; setV(now.current) };
+  const zoom = (z, cx = 0, cy = 0) => { const o = now.current, q = Math.min(ZM, Math.max(1, z)) / o.z; set({ z: o.z * q, x: cx - (cx - o.x) * q, y: cy - (cy - o.y) * q }) };
+  const mid = e => { const b = e.currentTarget.getBoundingClientRect(), a = [...pt.current.values()]; return { x: a.reduce((s, p) => s + p.x, 0) / a.length - b.left - b.width / 2, y: a.reduce((s, p) => s + p.y, 0) / a.length - b.top - b.height / 2, d: a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0 } };
+  const down = e => { e.currentTarget.setPointerCapture(e.pointerId); pt.current.set(e.pointerId, { x: e.clientX, y: e.clientY }) }, up = e => pt.current.delete(e.pointerId);
+  const move = e => { if (!im || !pt.current.has(e.pointerId)) return; const a = mid(e); pt.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); const b = mid(e), o = now.current; set({ ...o, x: o.x + b.x - a.x, y: o.y + b.y - a.y }); if (a.d && b.d) zoom(now.current.z * b.d / a.d, b.x, b.y) };
+  const save = () => { const q = k * v.z, s = V / q; done(draw(240, 240, c => c.drawImage(im, im.width / 2 - v.x / q - s / 2, im.height / 2 - v.y / q - s / 2, s, s, 0, 0, 240, 240))) };
+  return H`<header><h1>Фото</h1><button class="lnk" onClick=${close}>Закрыть</button></header><main><section class="card pad prof"><div class="crop" style=${`width:${V}px;height:${V}px`} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>${im && H`<img src=${src} alt="" draggable=${false} style=${`width:${im.width * k}px;height:${im.height * k}px;transform:translate(-50%,-50%) translate(${v.x}px,${v.y}px) scale(${v.z})`} />`}</div>
+  <label class="f zoom"><span>Масштаб</span><input type="range" min="1" max=${ZM} step="0.01" value=${v.z} onInput=${e => zoom(+e.target.value)} /></label><p class="mut c">Двигайте фото пальцем, двумя пальцами меняйте масштаб.</p></section><button class="main" disabled=${!im} onClick=${save}>Сохранить</button></main>`;
+}
 function Profile() {
   const w = st.me.w, [n, setN] = useState(nm(w)), [msg, setM] = useState(''), l = L.goals(S.m.e).filter(g => g.w === w), d = L.days(S.m.e), has = S.m.ph && S.m.ph[w];
-  const load = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { st.meta({ ph: { [w]: await pic(f) } }); setM('') } catch { setM('Не удалось открыть это фото. Выберите другое.') } };
+  const [crop, setC] = useState(''), load = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const p = await small(f); try { localStorage.ryadomPic = p } catch { delete localStorage.ryadomPic } setC(p); setM('') } catch { setM('Не удалось открыть это фото. Выберите другое.') } };
   const name = e => { e.preventDefault(); const t = n.trim(); if (!t) return setN(nm(w)); if (t !== nm(w)) { st.meta({ n: { [w]: t } }); setM('Имя сохранено') } };
-  return H`<${Head} t="Профиль" to="goals"><${IB} n="set" t="Настройки" on=${() => go('settings')} /><//><main><section class="card pad prof"><label class="ph"><${Av} w=${w} s=${128} /><span class="lnk">${has ? 'Изменить фото' : 'Добавить фото'}</span><input type="file" accept="image/*" aria-label="Фото профиля" onChange=${load} /></label>${has && H`<button class="lnk red" onClick=${() => st.meta({ ph: { [w]: '' } })}>Удалить фото</button>`}</section>
+  if (crop) return H`<${Crop} src=${crop} close=${() => setC('')} done=${p => { st.meta({ ph: { [w]: p } }); setC('') }} />`;
+  return H`<${Head} t="Профиль" to="goals"><${IB} n="set" t="Настройки" on=${() => go('settings')} /><//><main><section class="card pad prof"><label class="ph"><${Av} w=${w} s=${128} /><span class="lnk">${has ? 'Изменить фото' : 'Добавить фото'}</span><input type="file" accept="image/*" aria-label="Фото профиля" onChange=${load} /></label>${has && H`<div class="acts"><button class="lnk" onClick=${() => setC(localStorage.ryadomPic || has)}>Изменить масштаб</button><button class="lnk red" onClick=${() => { st.meta({ ph: { [w]: '' } }); delete localStorage.ryadomPic }}>Удалить фото</button></div>`}</section>
   <form class="card pad" onSubmit=${name}><label class="f"><span>Имя</span><input value=${n} maxlength="30" onInput=${e => { setN(e.target.value); setM('') }} /></label><button class="main mt" disabled=${!n.trim() || n.trim() === nm(w)}>Сохранить имя</button>${msg && H`<p class="mut mt" role="status">${msg}</p>`}</form>
   <section class="card pad"><div class="fact"><span>Целей готово</span><b>${l.filter(g => g.done).length} из ${l.length}</b></div><div class="fact"><span>Дней с прогрессом</span><b>${Object.keys(d).filter(k => d[k][w].length).length}</b></div></section><p class="foot c">Имя и фото видите вы и друг.</p></main><${Nav} a="goals" />`;
 }
@@ -211,7 +237,7 @@ function Start() {
 }
 function Name() { const [n, setN] = useState(''); return H`<main class="start"><h1>Рядом</h1><p>Как вас зовут? Имя увидит друг.</p><form class="card pad" onSubmit=${e => { e.preventDefault(); n.trim() && st.meta({ n: { [st.me.w]: n.trim() } }) }}><input class="in" aria-label="Ваше имя" placeholder="Ваше имя" value=${n} onInput=${e => setN(e.target.value)} /><button class="main">Продолжить</button></form></main>` }
 
-const PG = { goals: Goals, company: Company, clients: Clients, decs: Decs, notes: Notes, note: Note, new: New, calendar: Calendar, week: Week, apps: Apps, invite: Invite, profile: Profile, settings: Settings, exit: Exit };
+const PG = { goals: Goals, company: Company, clients: Clients, client: Client, decs: Decs, notes: Notes, note: Note, new: New, calendar: Calendar, week: Week, apps: Apps, invite: Invite, profile: Profile, settings: Settings, exit: Exit };
 function App() {
   const [, t] = useState(0); redraw = () => t(x => x + 1); useEffect(() => st.listen(() => { shareHealth(); redraw() }), []);
   if (!st.me) return H`<${Start} />`;

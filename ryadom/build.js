@@ -9,7 +9,7 @@ for(const f of fs.readdirSync(s))if(/^(ui-(ru|kk)|chunk-\w+)\.js$/.test(f))fs.un
 await es.build({entryPoints:{'ui-ru':'ui-ru','ui-kk':'ui-kk'},bundle:true,splitting:true,minify:true,charset:'utf8',format:'esm',target:'safari16.2',legalComments:'eof',outdir:s,nodePaths:[nm],plugins:[lang]});
 fs.writeFileSync(s+'app.js',`(()=>{let l;try{l=localStorage.ryadomLang}catch{}const e=document.createElement('script');e.type='module';e.src=l==='kk'?'ui-kk.js':'ui-ru.js';document.body.append(e)})();\n`);
 // start_url намеренно не указан: так значок на экране «Домой» запоминает ссылку вместе с ключом
-fs.writeFileSync(s+'manifest.webmanifest',JSON.stringify({name:'Рядом',short_name:'Рядом',lang:'ru',scope:'./',display:'standalone',background_color:'#e9edf5',theme_color:'#e9edf5',icons:[192,512].map(n=>({src:`icon-${n}.png`,sizes:`${n}x${n}`,type:'image/png'}))}));
+fs.writeFileSync(s+'manifest.webmanifest',JSON.stringify({name:'Рядом',short_name:'Рядом',lang:'ru',scope:'./',display:'standalone',background_color:'#f1f4fa',theme_color:'#f1f4fa',icons:[192,512].map(n=>({src:`icon-${n}.png`,sizes:`${n}x${n}`,type:'image/png'}))}));
 const F=['./','app.css','config.js','theme.js','app.js',...fs.readdirSync(s).filter(f=>/^(ui-(ru|kk)|chunk-\w+)\.js$/.test(f)),'manifest.webmanifest','icon-192.png','icon-180.png',...fs.readdirSync(s+'fonts').filter(f=>f.endsWith('woff2')).map(f=>'fonts/'+f)];
 const V=require('crypto').createHash('sha256').update(F.slice(1).map(f=>fs.existsSync(s+f)?fs.readFileSync(s+f):'').concat(fs.readFileSync(s+'index.html')).join('')).digest('hex').slice(0,10);
 fs.writeFileSync(s+'sw.js',`const C='ry-${V}',F=${JSON.stringify(F)};
