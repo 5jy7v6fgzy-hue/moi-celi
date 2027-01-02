@@ -152,10 +152,18 @@ function Week() {
 }
 
 /* Приложения, приглашение, вход */
+// Личная копия google-script.js: ссылка и номера таблиц берутся из личного документа, в репозитории их нет
+function Auto() {
+  const g = S.p.gs, [t, setT] = useState(''), [msg, setM] = useState('');
+  useEffect(() => { if (g) fetch('google-script.js').then(r => r.ok ? r.text() : Promise.reject()).then(s => setT(s.replace("LINK = ''", `LINK = '${st.link(st.me)}'`).replace("GROUP = ''", `GROUP = '${g.g}'`).replace("FOUNDERS = ''", `FOUNDERS = '${g.f}'`))).catch(() => setM('Не удалось загрузить скрипт. Проверьте интернет и откройте страницу снова.')) }, [!!g]);
+  if (!g) return null;
+  const copy = () => navigator.clipboard.writeText(t).then(() => setM('Скрипт скопирован'), () => setM('Не удалось скопировать. Откройте приложение в Safari и попробуйте ещё раз.'));
+  return H`<section class="card pad"><h2>Включить автообновление</h2><p class="body">Таблицы и календарь будут обновляться сами каждые 15 минут. Сделать это нужно один раз.</p><ol class="ol"><li>Скопируйте скрипт.<button class="soft" disabled=${!t} onClick=${copy}>Скопировать скрипт</button>${msg && H`<small role="status">${msg}</small>`}</li><li>Откройте Google, удалите весь текст в окне и вставьте скрипт.<a class="soft" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">Открыть Google</a></li><li>Нажмите значок сохранения, затем «Выполнить» и разрешите доступ.</li></ol><p class="mut">В скрипте ваша личная ссылка, никому его не отправляйте.</p></section>`;
+}
 function Apps() {
   const src = S.p.src || {}, sh = S.p.share || {}, ago = t => { if (!t) return 'Ещё не подключено'; const m = Math.round((Date.now() - t) / 6e4); return m < 2 ? 'Обновлено только что' : m < 90 ? `Обновлено ${m} мин назад` : m < 2880 ? `Обновлено ${Math.round(m / 60)} ч назад` : 'Давно не обновлялось' };
   const A = [['Google Таблицы', S.c.at, 'Запланированные клиенты и продажи за месяц. Телефоны и долги не переносятся. Видите вы оба.'], ['Google Календарь', src.cal, 'Ваши встречи видны в календаре приложения только вам.'], ['Qutty Band', src.qutty, 'Сон, готовность, шаги и тренировки.', 'qutty'], ['FatSecret', src.fat, 'Вес, калории, белки, жиры и углеводы.', 'fat']];
-  return H`<${Head} t="Настройки" to="goals" /><main><button class="card link" onClick=${() => go('invite')}><span class="grow"><b>Вы и друг</b><small>Имя, приглашение и ваша ссылка</small></span><${Ic} n="next" /></button><h2 class="sec">Связь с приложениями</h2>${A.map(([t, at, d, k]) => H`<section class="card pad" key=${t}><h2>${t}</h2><small>${ago(at)}</small><p class="body">${d}</p>${k && H`<button class="sw" role="switch" aria-checked=${!!sh[k]} onClick=${() => st.priv({ share: { [k]: !sh[k] } })}><span class="grow">Показывать другу</span><i /></button>`}</section>`)}</main><${Nav} a="goals" />`;
+  return H`<${Head} t="Настройки" to="goals" /><main><button class="card link" onClick=${() => go('invite')}><span class="grow"><b>Вы и друг</b><small>Имя, приглашение и ваша ссылка</small></span><${Ic} n="next" /></button><h2 class="sec">Связь с приложениями</h2><${Auto} />${A.map(([t, at, d, k]) => H`<section class="card pad" key=${t}><h2>${t}</h2><small>${ago(at)}</small><p class="body">${d}</p>${k && H`<button class="sw" role="switch" aria-checked=${!!sh[k]} onClick=${() => st.priv({ share: { [k]: !sh[k] } })}><span class="grow">Показывать другу</span><i /></button>`}</section>`)}</main><${Nav} a="goals" />`;
 }
 // Самочувствие сначала попадает в личный документ. Другу копируется только разрешённое
 const HK = { qutty: ['sl', 'q', 'st', 'tr'], fat: ['kc', 'pr', 'fa', 'ca', 'wt'] }; let hs = '';
