@@ -1,4 +1,4 @@
-// Google Apps Script: раз в 15 минут переносит запланированных клиентов и встречи в «Рядом», а сроки из «Рядом» в Google Календарь.
+// Google Apps Script: раз в 15 минут переносит запланированных клиентов и встречи в «Рядом». Таблицы и календарь только читает.
 // Вставить на script.google.com, заполнить три строки ниже и один раз запустить setup. Ссылку и номера таблиц в репозиторий не класть.
 var LINK = '';      // «Моя ссылка» из приложения
 var GROUP = '';     // номер таблицы менеджеров
@@ -61,14 +61,12 @@ function collect(t, now, old, names) {
 
 /* Календарь */
 function syncCalendar() {
-  var me = key(), cal = CalendarApp.getDefaultCalendar(), a = new Date(Date.now() - 7 * 864e5), b = new Date(Date.now() + 60 * 864e5), props = PropertiesService.getScriptProperties(), map = JSON.parse(props.getProperty('events') || '{}'), e = read(me.k).e || {}, want = {}, ev = {};
-  Object.keys(e).forEach(function (id) { var x = e[id]; if (!x || x.del || x.ok || !x.due || (x.k !== 'task' && x.k !== 'goal') || (x.w !== me.w && x.w !== 'ab')) return; want[id] = x });
-  Object.keys(map).forEach(function (id) { var m = map[id], x = want[id]; if (x && m.d === x.due && m.t === x.t) return; var old = cal.getEventById(m.id); if (old) try { old.deleteEvent() } catch (err) { } delete map[id] });
-  Object.keys(want).forEach(function (id) { if (map[id]) return; var x = want[id], p = x.due.split('-'), n = cal.createAllDayEvent('Рядом: ' + x.t, new Date(p[0], p[1] - 1, p[2], 12)); map[id] = { id: n.getId(), d: x.due, t: x.t }; props.setProperty('events', JSON.stringify(map)) });
-  props.setProperty('events', JSON.stringify(map));
-  cal.getEvents(a, b).forEach(function (x) { if (/^Рядом: /.test(x.getTitle())) return; var d = Utilities.formatDate(x.getStartTime(), TZ, 'yyyy-MM-dd'); (ev[d] = ev[d] || []).push({ h: x.isAllDayEvent() ? '' : Utilities.formatDate(x.getStartTime(), TZ, 'HH:mm'), t: x.getTitle() }) });
+  var me = key(), ev = {};
+  CalendarApp.getDefaultCalendar().getEvents(new Date(Date.now() - 7 * 864e5), new Date(Date.now() + 60 * 864e5)).forEach(function (x) { var d = Utilities.formatDate(x.getStartTime(), TZ, 'yyyy-MM-dd'); (ev[d] = ev[d] || []).push({ h: x.isAllDayEvent() ? '' : Utilities.formatDate(x.getStartTime(), TZ, 'HH:mm'), t: clean(x.getTitle()) }) });
   write(me.p, { ev: ev, 'src.cal': Date.now() });
 }
+// Телефоны из названий встреч не переносятся
+function clean(s) { return String(s || '').replace(/[+\d][\d\s()‪‬-]{8,}\d/g, '').replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').trim() }
 
 /* Связь с хранилищем */
 function key() { var m = /k=([a-z0-9]{24})&w=([ab])&p=([a-z0-9]{24})/.exec(LINK); if (!m) throw new Error('вставьте свою ссылку в LINK'); return { k: m[1], w: m[2], p: m[3] } }

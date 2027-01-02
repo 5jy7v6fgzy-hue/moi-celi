@@ -1,4 +1,4 @@
-const C='ry-e9e5864da4',F=["./","app.css","config.js","app.js","manifest.webmanifest","icon-192.png","icon-180.png","fonts/geologica-cyrillic-ext-wght-normal.woff2","fonts/geologica-cyrillic-wght-normal.woff2","fonts/geologica-latin-wght-normal.woff2"];
+const C='ry-6f68ce1255',F=["./","app.css","config.js","app.js","manifest.webmanifest","icon-192.png","icon-180.png","fonts/geologica-cyrillic-ext-wght-normal.woff2","fonts/geologica-cyrillic-wght-normal.woff2","fonts/geologica-latin-wght-normal.woff2"];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))))});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ry-')&&x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method==='GET'&&u.origin===location.origin&&u.href.startsWith(registration.scope))e.respondWith(caches.open(C).then(c=>c.match(e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)))});
