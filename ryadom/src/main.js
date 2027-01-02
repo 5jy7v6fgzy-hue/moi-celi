@@ -77,10 +77,12 @@ function Clients() {
 function Client() {
   const c = (S.c.list || []).find(x => x.id === route.id), now = today(), g = S.p.gs, n = c && !c.r && c.d && c.d < now ? L.diff(c.d, now) : 0, dt = v => /^\d{4}-\d\d-\d\d$/.test(v) ? L.day(v, now.slice(0, 4)) : cs(v);
   if (!c) return H`<${Head} t="Клиент" to="clients" /><main><${Empty} t="Этого клиента больше нет в списке." /></main><${Nav} a="company" />`;
+  const inf = (c.i || []).filter(x => x.k !== 'Телефон'), tel = ((c.i || []).find(x => x.k === 'Телефон') || {}).v;
   const f = [['Кто ведёт', c.w], ['Что сделать', cs(c.s)], ['Когда', c.d ? L.day(c.d, now.slice(0, 4)) : 'Дата не указана'], c.r && ['Итог', cs(c.r)]].filter(Boolean);
   return H`<${Head} t=${c.t} to="clients" /><main><section class="card pad">${n > 0 && H`<p><span class="late">${`Просрочено на ${n} ${L.plural(n, 'день', 'дня', 'дней')}`}</span></p>`}${f.map(([a, b]) => H`<div class="fact"><span>${a}</span><b>${b}</b></div>`)}</section>
-  ${(c.i || []).length > 0 && H`<section class="card pad"><h2>Из таблицы</h2>${c.i.map(x => H`<div class="fact"><span>${cs(x.k)}</span><b>${dt(x.v)}</b></div>`)}</section>`}
-  ${g && H`<a class="main white" target="_blank" rel="noopener" href=${`https://docs.google.com/spreadsheets/d/${c.g ? g.g : g.f}`}>Открыть таблицу</a>`}<p class="foot">${S.c.at ? 'Телефон и заметки смотрите в таблице, в приложение они не переносятся.' : ''}</p></main><${Nav} a="company" />`;
+  ${tel && H`<section class="card pad"><div class="fact"><span>Телефон</span><b>${tel.replace(/^(\+7)(\d{3})(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4 $5')}</b></div><div class="two2"><a class="soft" href=${'tel:' + tel}>Позвонить</a><a class="soft" target="_blank" rel="noopener" href=${'https://wa.me/' + tel.slice(1)}>WhatsApp</a></div></section>`}
+  ${inf.length > 0 && H`<section class="card pad"><h2>Из таблицы</h2>${inf.map(x => H`<div class="fact"><span>${cs(x.k)}</span><b>${dt(x.v)}</b></div>`)}</section>`}
+  ${g && H`<a class="main white" target="_blank" rel="noopener" href=${`https://docs.google.com/spreadsheets/d/${c.g ? g.g : g.f}`}>Открыть таблицу</a>`}<p class="foot">${S.c.at ? 'Долги и заметки смотрите в таблице, в приложение они не переносятся.' : ''}</p></main><${Nav} a="company" />`;
 }
 /* Записи: мысли с комментариями */
 function Com({ i }) { const [t, setT] = useState(''), on = 'com:' + i.id, f = friend(), typing = f && f.on === on && f.t, cs = L.list(S.m.e, 'com').filter(c => c.i === i.id).sort((a, b) => a.at - b.at);
@@ -172,7 +174,7 @@ function Auto() {
 }
 function Apps() {
   const src = S.p.src || {}, sh = S.p.share || {}, ago = t => { if (!t) return 'Ещё не подключено'; const m = Math.round((Date.now() - t) / 6e4); return m < 2 ? 'Обновлено только что' : m < 90 ? `Обновлено ${m} мин назад` : m < 2880 ? `Обновлено ${Math.round(m / 60)} ч назад` : 'Давно не обновлялось' };
-  const A = [['Google Таблицы', S.c.at, 'Запланированные клиенты и продажи за месяц. Телефоны и долги не переносятся. Видите вы оба.'], ['Google Календарь', src.cal, 'Ваши встречи видны в календаре приложения только вам.'], ['Qutty Band', src.qutty, 'Сон, готовность, шаги и тренировки.', 'qutty'], ['FatSecret', src.fat, 'Вес, калории, белки, жиры и углеводы.', 'fat']];
+  const A = [['Google Таблицы', S.c.at, 'Запланированные клиенты и продажи за месяц. Телефоны тоже, а долги и заметки не переносятся. Видите вы оба.'], ['Google Календарь', src.cal, 'Ваши встречи видны в календаре приложения только вам.'], ['Qutty Band', src.qutty, 'Сон, готовность, шаги и тренировки.', 'qutty'], ['FatSecret', src.fat, 'Вес, калории, белки, жиры и углеводы.', 'fat']];
   return H`<${Head} t="Связь с приложениями" to="settings" /><main><${Auto} />${A.map(([t, at, d, k]) => H`<section class="card pad" key=${t}><h2>${t}</h2><small>${ago(at)}</small><p class="body">${d}</p>${k && H`<button class="sw" role="switch" aria-checked=${!!sh[k]} onClick=${() => st.priv({ share: { [k]: !sh[k] } })}><span class="grow">Показывать другу</span><i /></button>`}</section>`)}</main><${Nav} a="goals" />`;
 }
 // Самочувствие сначала попадает в личный документ. Другу копируется только разрешённое
