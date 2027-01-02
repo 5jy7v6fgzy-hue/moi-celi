@@ -2,7 +2,8 @@
 Приложение на двоих: цели, компания, записи. Друг видит текст, пока вы пишете. Адрес: https://5jy7v6fgzy-hue.github.io/moi-celi/ryadom/
 
 - Записи хранятся в Firestore, в репозитории их нет. Доступ по личной ссылке, её нельзя публиковать.
-- `src/`: исходник. Сборка: `npm i firebase@13.5.1 esbuild preact htm` в любой папке, затем `node build.js <эта папка>`, получится `app.js`.
+- `src/`: исходник. Сборка: `npm i firebase@13.5.1 esbuild preact htm` в любой папке, затем `node build.js <эта папка>`, получатся `app.js`, `ui-*.js` и общий `chunk-*.js`.
+- `src/kk.js`: казахский перевод. Новую русскую строку нужно добавить туда, иначе сборка остановится и назовёт её. `ui-ru.js`, `ui-kk.js` и `chunk-*.js` собираются.
 - `google-script.js`: перенос клиентов и встреч из Google. Ссылка и номера таблиц в репозитории пустые, вписываются только в личной копии.
-- Проверки: `node test/unit.js`; `KEY=<пробный ключ, 24 знака> node test/live.js` и `test/screens.js` пишут в настоящий Firestore, личный ключ не использовать.
+- Проверки: `node test/unit.js`; `KEY=<пробный ключ, 24 знака> node test/live.js` , `test/screens.js` и `test/profile.js` пишут в настоящий Firestore, личный ключ не использовать.
 - Шрифт Geologica, лицензия OFL, текст в `fonts/`.
