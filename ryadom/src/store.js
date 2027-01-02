@@ -1,6 +1,6 @@
 // Хранилище: общий документ пары, живой набор, клиенты, самочувствие и личный документ. Доступ даёт только длинный ключ из ссылки.
 import { initializeApp } from 'firebase/app';
-import { initializeFirestore, doc, onSnapshot, setDoc, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache } from 'firebase/firestore';
+import { initializeFirestore, doc, onSnapshot, setDoc, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, waitForPendingWrites, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
 const AB = 'abcdefghijkmnpqrstuvwxyz23456789';
 export const rnd = n => { let s = ''; while (s.length < n) for (const x of crypto.getRandomValues(new Uint8Array(n))) if (s.length < n) s += AB[x % 32]; return s };
 // Производный ключ: по нему нельзя узнать основной. Так же считает google-script.js
@@ -8,7 +8,18 @@ export const derive = async (key, name) => { const h = new Uint8Array(await cryp
 const LS = 'ryadom';
 export const parse = s => { const m = /k=([a-z0-9]{24})&w=([ab])&p=([a-z0-9]{24})/.exec(s || ''); return m && { k: m[1], w: m[2], p: m[3] } };
 export const link = x => location.origin + location.pathname + `#k=${x.k}&w=${x.w}&p=${x.p}`;
-export const ident = () => { const h = parse(location.hash); let x = h; try { if (h) localStorage[LS] = JSON.stringify(h); else x = JSON.parse(localStorage[LS] || 'null') } catch { } return x };
+export const KK = 'Қазақша', RU = 'Русский';
+export const remember = x => { try { localStorage[LS] = JSON.stringify(x); delete localStorage.ryadomOut } catch { } };
+// После выхода ссылка в адресе сама не впускает: значок на экране «Домой» хранит её, поэтому вход только по кнопке
+export let held = null;
+export const ident = () => { const h = parse(location.hash); try { if (localStorage.ryadomOut) { held = h; history.replaceState(null, '', location.pathname); return null } if (h) { remember(h); return h } return JSON.parse(localStorage[LS] || 'null') } catch { return h } };
+export async function close() {
+  live({ on: '', t: '' }); const late = new Promise(r => setTimeout(() => r('late'), 8000));
+  if (await Promise.race([waitForPendingWrites(db), late]) === 'late') return false;
+  localStorage.ryadomOut = '1'; for (const k of [LS, 'ryadomFp']) delete localStorage[k];
+  try { await terminate(db); await clearIndexedDbPersistence(db) } catch { }
+  location.replace(location.pathname); return true;
+}
 export const S = { m: { e: {} }, l: {}, c: {}, h: {}, p: {}, ready: false, online: navigator.onLine, err: '' };
 const subs = new Set(); export const listen = f => (subs.add(f), () => subs.delete(f)); const emit = () => subs.forEach(f => f());
 let db, refs = {}; export let me = null;
